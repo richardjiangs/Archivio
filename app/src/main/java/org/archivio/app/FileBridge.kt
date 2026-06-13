@@ -164,6 +164,54 @@ class FileBridge(private val activity: Activity) {
     }
 
     @JavascriptInterface
+    fun thumbnailFile(path: String, maxBytes: Int): String = wrap {
+        val file = canonicalFile(path)
+        require(file.isFile) { "Only regular files can have thumbnails." }
+        val ext = file.extension.lowercase(Locale.ROOT)
+        val mime = mimeType(file)
+        val limit = maxBytes.coerceIn(512, 64 * 1024)
+        val json = JSONObject()
+            .put("file", fileJson(file))
+            .put("mime", mime)
+
+        when {
+            mime.startsWith("image/") && file.length() <= 2L * 1024L * 1024L -> {
+                val data = Base64.getEncoder().encodeToString(file.readBytes())
+                json.put("kind", "image")
+                    .put("dataUrl", "data:$mime;base64,$data")
+            }
+            ext == "html" || ext == "htm" || mime == "text/html" -> {
+                json.put("kind", "html")
+                    .put("text", readUtf8BestEffort(file, limit))
+            }
+            ext == "md" || ext == "markdown" -> {
+                json.put("kind", "markdown")
+                    .put("text", readUtf8BestEffort(file, limit))
+            }
+            ext == "docx" -> {
+                json.put("kind", "document")
+                    .put("text", extractDocxText(file, limit))
+            }
+            ext == "pptx" -> {
+                json.put("kind", "document")
+                    .put("text", extractPptxText(file, limit))
+            }
+            isModelExtension(ext) -> {
+                json.put("kind", "model")
+                    .put("text", previewModel(file, limit))
+            }
+            isEditableTextExtension(ext) || mime.startsWith("text/") -> {
+                json.put("kind", "text")
+                    .put("text", readUtf8BestEffort(file, limit))
+            }
+            else -> {
+                json.put("kind", "file")
+                    .put("text", ext.ifBlank { mime.substringAfter('/', "file") }.uppercase(Locale.ROOT))
+            }
+        }
+    }
+
+    @JavascriptInterface
     fun rename(path: String, newName: String): String = wrap {
         val source = canonicalFile(path)
         val cleaned = cleanName(newName)

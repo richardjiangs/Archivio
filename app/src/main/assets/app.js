@@ -18,6 +18,8 @@
         account: null,
         preview: null,
         previewMode: "preview",
+        thumbnailCache: new Map(),
+        renderToken: 0,
     };
 
     const refs = {
@@ -177,12 +179,12 @@
     }
 
     function itemIcon(item) {
-        if (item.directory) return { text: "F", cls: "folder" };
+        if (item.directory) return { text: "", cls: "folder" };
         const ext = item.extension || "";
         if (["png", "jpg", "jpeg", "gif", "webp", "heic", "svg"].includes(ext)) return { text: "I", cls: "image" };
         if (["zip", "apk", "jar", "tar", "gz", "7z", "rar", "docx", "pptx"].includes(ext)) return { text: ext.slice(0, 1).toUpperCase(), cls: "archive" };
         if (["html", "htm", "css", "js", "go", "cpp", "c", "h", "hpp", "tex", "latex", "md", "txt", "json", "xml", "stl", "step", "stp"].includes(ext)) {
-            return { text: "<>", cls: "text" };
+            return { text: ext || "TXT", cls: "text" };
         }
         return { text: "D", cls: "" };
     }
@@ -252,6 +254,8 @@
         const list = $(`#${name}List`);
         const crumb = $(`#${name}Crumb`);
         if (!pane || !list || !crumb) return;
+        state.renderToken += 1;
+        const renderToken = state.renderToken;
         crumb.textContent = pane.label || pane.path || "Not loaded";
 
         if (pane.loading) {
@@ -259,7 +263,10 @@
             return;
         }
         if (!pane.items.length) {
-            list.innerHTML = `<div class="empty-state panel-section">${pane.label ? "No files" : "Empty folder"}</div>`;
+            const message = pane.label
+                ? "No files"
+                : "No files shown. If this folder should contain files, open Access and grant All files access.";
+            list.innerHTML = `<div class="empty-state panel-section">${message}</div>`;
             return;
         }
 
@@ -282,10 +289,18 @@
             openButton.className = "file-name";
             openButton.type = "button";
             openButton.title = item.path;
-            const icon = itemIcon(item);
-            openButton.innerHTML = `<span class="file-icon ${icon.cls}" aria-hidden="true">${icon.text}</span><span class="file-text"><span class="file-title"></span><span class="file-subtitle"></span></span>`;
-            $(".file-title", openButton).textContent = item.name || basename(item.path);
-            $(".file-subtitle", openButton).textContent = itemSubtitle(item, pane);
+
+            const icon = createFileIcon(item);
+            const fileText = document.createElement("span");
+            fileText.className = "file-text";
+            const title = document.createElement("span");
+            title.className = "file-title";
+            title.textContent = item.name || basename(item.path);
+            const subtitle = document.createElement("span");
+            subtitle.className = "file-subtitle";
+            subtitle.textContent = itemSubtitle(item, pane);
+            fileText.append(title, subtitle);
+            openButton.append(icon, fileText);
 
             const meta = document.createElement("span");
             meta.className = "file-meta";
@@ -322,6 +337,116 @@
             return row;
         });
         setChildren(list, rows);
+        hydrateThumbnails(renderToken, pane.items);
+    }
+
+    function createFileIcon(item) {
+        const icon = itemIcon(item);
+        const node = document.createElement("span");
+        node.className = `file-icon ${item.directory ? "folder" : `preview ${icon.cls}`}`;
+        node.setAttribute("aria-hidden", "true");
+
+        if (item.directory) {
+            const label = document.createElement("span");
+            label.className = "thumb-label";
+            label.textContent = icon.text;
+            node.appendChild(label);
+            return node;
+        }
+
+        node.dataset.thumbPath = item.path;
+        const card = document.createElement("span");
+        card.className = "thumb-card";
+        for (let index = 0; index < 7; index += 1) {
+            const line = document.createElement("span");
+            line.className = `line${index % 3 === 2 ? " short" : ""}`;
+            card.appendChild(line);
+        }
+        const ext = document.createElement("span");
+        ext.className = "thumb-ext";
+        ext.textContent = (item.extension || icon.text || "file").slice(0, 5);
+        node.append(card, ext);
+        return node;
+    }
+
+    function hydrateThumbnails(renderToken, items) {
+        const filesToLoad = items
+            .filter((item) => !item.directory)
+            .slice(0, 80);
+        let index = 0;
+
+        function next() {
+            if (renderToken !== state.renderToken || index >= filesToLoad.length) return;
+            const item = filesToLoad[index];
+            index += 1;
+            const icon = document.querySelector(`.file-icon[data-thumb-path="${cssEscape(item.path)}"]`);
+            if (icon) renderThumbnail(icon, item);
+            setTimeout(next, 12);
+        }
+
+        setTimeout(next, 0);
+    }
+
+    function cssEscape(value) {
+        if (window.CSS?.escape) return CSS.escape(value);
+        return String(value).replace(/["\\]/g, "\\$&");
+    }
+
+    function renderThumbnail(icon, item) {
+        try {
+            let thumb = state.thumbnailCache.get(item.path);
+            if (!thumb) {
+                thumb = files("thumbnailFile", item.path, 8192);
+                state.thumbnailCache.set(item.path, thumb);
+            }
+            icon.textContent = "";
+            icon.className = `file-icon preview is-${thumb.kind || "file"}`;
+            const ext = document.createElement("span");
+            ext.className = "thumb-ext";
+            ext.textContent = (item.extension || thumb.kind || "file").slice(0, 5);
+
+            if (thumb.kind === "image" && thumb.dataUrl) {
+                const image = document.createElement("img");
+                image.alt = "";
+                image.src = thumb.dataUrl;
+                icon.append(image, ext);
+                return;
+            }
+
+            if (thumb.kind === "html") {
+                const frame = document.createElement("iframe");
+                frame.setAttribute("sandbox", "");
+                frame.srcdoc = thumb.text || "";
+                icon.append(frame, ext);
+                return;
+            }
+
+            const card = document.createElement("span");
+            card.className = "thumb-card";
+            const words = String(thumb.text || item.name || "")
+                .replace(/\s+/g, " ")
+                .trim()
+                .slice(0, 120);
+            if (words) {
+                words.split(" ").slice(0, 10).forEach((word, wordIndex) => {
+                    const line = document.createElement("span");
+                    line.className = `line${word.length < 5 || wordIndex % 3 === 2 ? " short" : ""}`;
+                    line.style.width = `${Math.min(92, Math.max(36, word.length * 8))}%`;
+                    card.appendChild(line);
+                });
+            } else {
+                for (let index = 0; index < 6; index += 1) {
+                    const line = document.createElement("span");
+                    line.className = `line${index % 3 === 2 ? " short" : ""}`;
+                    card.appendChild(line);
+                }
+            }
+            icon.append(card, ext);
+        } catch {
+            const fallback = itemIcon(item);
+            icon.textContent = fallback.text;
+            icon.className = `file-icon ${fallback.cls}`;
+        }
     }
 
     function toggleSelection(paneName, path) {
@@ -711,9 +836,12 @@ try { (0, eval)(source); } catch (error) { console.error(error && error.stack ? 
 
     function updateKeepAndroidBanner() {
         if (localStorage.getItem("archivio.hideAndroidBanner") === "1") {
-            refs.androidBanner.hidden = true;
+            refs.androidBanner.classList.add("is-collapsed");
+            $(".app-shell")?.classList.add("banner-hidden");
             return;
         }
+        $(".app-shell")?.classList.remove("banner-hidden");
+        refs.androidBanner.classList.remove("is-collapsed");
         const target = new Date("2026-09-01T00:00:00Z").getTime();
         const days = Math.max(0, Math.ceil((target - Date.now()) / 86400000));
         refs.androidCountdown.textContent = `${days} days until Android app lockdown`;
@@ -819,7 +947,12 @@ try { (0, eval)(source); } catch (error) { console.error(error && error.stack ? 
         });
         refs.closeAndroidBannerButton.addEventListener("click", () => {
             localStorage.setItem("archivio.hideAndroidBanner", "1");
-            refs.androidBanner.hidden = true;
+            refs.androidBanner.classList.add("is-collapsed");
+            $(".app-shell")?.classList.add("banner-hidden");
+            requestAnimationFrame(() => {
+                renderPane(state.activePane);
+                updateStorage();
+            });
         });
         refs.copyAndroidUrlButton.addEventListener("click", () => {
             navigator.clipboard?.writeText("https://keepandroidopen.org/");

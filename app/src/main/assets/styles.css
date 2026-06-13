@@ -37,8 +37,9 @@ body.theme-dark {
 html,
 body {
     width: 100%;
-    min-height: 100%;
+    height: 100%;
     margin: 0;
+    overflow: hidden;
     color: var(--text);
     background: var(--bg);
 }
@@ -56,11 +57,23 @@ button {
 
 .app-shell {
     display: grid;
-    grid-template-rows: auto 58px minmax(0, 1fr) auto;
-    min-height: 100vh;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+        "banner"
+        "topbar"
+        "workspace"
+        "selection";
+    height: 100vh;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.app-shell.banner-hidden {
+    grid-template-rows: 0 auto minmax(0, 1fr) auto;
 }
 
 .android-banner {
+    grid-area: banner;
     display: grid;
     grid-template-columns: minmax(0, 1fr) max-content 34px;
     align-items: center;
@@ -77,8 +90,15 @@ button {
     margin-right: 8px;
 }
 
-.android-banner[hidden] {
-    display: none;
+.android-banner.is-collapsed {
+    height: 0;
+    min-height: 0;
+    overflow: hidden;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-bottom: 0;
+    opacity: 0;
+    pointer-events: none;
 }
 
 .banner-link {
@@ -93,6 +113,7 @@ button {
 
 .topbar {
     display: grid;
+    grid-area: topbar;
     grid-template-columns: max-content minmax(180px, 1fr) max-content;
     align-items: center;
     gap: 12px;
@@ -208,8 +229,10 @@ button {
 
 .workspace {
     display: grid;
+    grid-area: workspace;
     grid-template-columns: 310px minmax(0, 1fr);
     grid-template-areas: "side main";
+    overflow: hidden;
     min-height: 0;
 }
 
@@ -219,6 +242,7 @@ button {
     grid-template-rows: auto auto minmax(0, 1fr);
     min-width: 0;
     min-height: 0;
+    overflow: hidden;
 }
 
 .side-panel {
@@ -293,6 +317,7 @@ button {
 .pane-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    overflow: hidden;
     min-height: 0;
 }
 
@@ -301,6 +326,7 @@ button {
     grid-template-rows: 42px minmax(0, 1fr);
     min-width: 0;
     min-height: 0;
+    overflow: hidden;
     border-right: 1px solid var(--line);
     background: var(--bg);
 }
@@ -345,7 +371,7 @@ button {
     grid-template-columns: minmax(0, 1fr) max-content;
     gap: 12px;
     align-items: center;
-    min-height: 58px;
+    min-height: 72px;
     padding: 7px 12px;
     border-bottom: 1px solid var(--line);
 }
@@ -371,11 +397,11 @@ body.select-mode .file-check {
 
 .file-name {
     display: grid;
-    grid-template-columns: 36px minmax(0, 1fr);
+    grid-template-columns: 54px minmax(0, 1fr);
     align-items: center;
     gap: 10px;
     min-width: 0;
-    min-height: 44px;
+    min-height: 56px;
     padding: 0;
     text-align: left;
     color: var(--text);
@@ -384,19 +410,46 @@ body.select-mode .file-check {
 }
 
 .file-icon {
+    position: relative;
+    overflow: hidden;
     display: grid;
     place-items: center;
-    width: 36px;
-    height: 36px;
+    width: 54px;
+    height: 54px;
     border-radius: 8px;
     color: #fff;
     background: #64748b;
-    font-size: 0.9rem;
+    border: 1px solid rgba(15, 32, 36, 0.12);
+    font-size: 0.82rem;
     font-weight: 900;
 }
 
 .file-icon.folder {
     background: #c18421;
+}
+
+.file-icon.folder::before {
+    content: "";
+    position: absolute;
+    left: 8px;
+    top: 10px;
+    width: 22px;
+    height: 8px;
+    border-radius: 5px 5px 0 0;
+    background: #e7aa3a;
+}
+
+.file-icon.folder::after {
+    content: "";
+    position: absolute;
+    inset: 17px 7px 8px;
+    border-radius: 5px;
+    background: #d69222;
+    box-shadow: inset 0 -8px 0 rgba(120, 72, 11, 0.12);
+}
+
+.file-icon.folder .thumb-label {
+    display: none;
 }
 
 .file-icon.image {
@@ -409,6 +462,71 @@ body.select-mode .file-check {
 
 .file-icon.text {
     background: #147c80;
+}
+
+.file-icon.preview {
+    color: var(--text);
+    background: var(--surface);
+}
+
+.file-icon.preview.is-image {
+    background: #0f2528;
+}
+
+.file-icon.preview img,
+.file-icon.preview iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    object-fit: cover;
+    background: #fff;
+    pointer-events: none;
+}
+
+.thumb-card {
+    display: grid;
+    align-content: start;
+    gap: 3px;
+    width: 100%;
+    height: 100%;
+    padding: 5px;
+    color: var(--text);
+    background: linear-gradient(180deg, #ffffff, #eef4f5);
+    font-family: "Roboto Mono", "SFMono-Regular", Consolas, monospace;
+    font-size: 0.33rem;
+    line-height: 1.1;
+}
+
+.thumb-card .line {
+    overflow: hidden;
+    height: 4px;
+    border-radius: 99px;
+    background: #8aa0a7;
+    opacity: 0.68;
+}
+
+.thumb-card .line.short {
+    width: 68%;
+}
+
+.thumb-ext {
+    position: absolute;
+    right: 3px;
+    bottom: 3px;
+    max-width: calc(100% - 6px);
+    padding: 1px 4px;
+    border-radius: 4px;
+    color: #fff;
+    background: rgba(16, 31, 36, 0.82);
+    font-size: 0.48rem;
+    font-weight: 900;
+    line-height: 1.35;
+    text-transform: uppercase;
+}
+
+.thumb-label {
+    z-index: 1;
 }
 
 .file-title {
@@ -512,6 +630,7 @@ body.select-mode .file-check {
 
 .selection-bar {
     display: grid;
+    grid-area: selection;
     grid-template-columns: minmax(0, 1fr) max-content;
     align-items: center;
     gap: 12px;
