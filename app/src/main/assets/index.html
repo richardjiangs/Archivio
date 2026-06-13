@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="color-scheme" content="light dark">
+    <title>Archivio</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app-shell">
+    <aside class="android-banner" id="androidBanner">
+        <div>
+            <strong id="androidCountdown">Keep Android open</strong>
+            <span>Install free apps freely. Learn more at keepandroidopen.org</span>
+        </div>
+        <button class="banner-link" id="copyAndroidUrlButton" type="button">keepandroidopen.org</button>
+        <button class="icon-button" id="closeAndroidBannerButton" type="button" aria-label="Close banner">x</button>
+    </aside>
+
+    <header class="topbar">
+        <button class="brand" id="homeButton" title="Home" type="button">
+            <span class="brand-mark" aria-hidden="true">A</span>
+            <span class="brand-name">Archivio</span>
+        </button>
+
+        <div class="pathbar">
+            <button class="icon-button" id="upButton" type="button" title="Parent folder" aria-label="Parent folder">Up</button>
+            <input id="pathInput" class="path-input" spellcheck="false" autocomplete="off" aria-label="Current path">
+            <button class="icon-button" id="refreshButton" type="button" title="Refresh" aria-label="Refresh">Refresh</button>
+        </div>
+
+        <nav class="top-actions" aria-label="Global actions">
+            <button class="icon-button" id="selectModeButton" type="button" title="Select files" aria-label="Select files">Select</button>
+            <button class="icon-button" id="accountButton" type="button" title="Account" aria-label="Account">Account</button>
+            <button class="icon-button" id="themeButton" type="button" title="Theme" aria-label="Theme">Theme</button>
+            <button class="icon-button" id="developerButton" type="button" title="Developer mode" aria-label="Developer mode">Dev</button>
+        </nav>
+    </header>
+
+    <main class="workspace">
+        <section class="main-area" aria-label="File browser">
+            <nav class="location-strip" id="rootsList" aria-label="Locations"></nav>
+
+            <div class="commandbar">
+                <div class="tool-group" role="group" aria-label="Create">
+                    <button class="icon-button" data-command="new-folder" type="button" title="New folder">Folder</button>
+                    <button class="icon-button" data-command="new-file" type="button" title="New file">File</button>
+                    <button class="icon-button" data-command="make-site" type="button" title="Create surge-ready website">Web</button>
+                </div>
+
+                <label class="search-box">
+                    <span aria-hidden="true">Search</span>
+                    <input id="searchInput" type="search" placeholder="Search this location" autocomplete="off">
+                </label>
+                <button class="icon-button" id="searchButton" type="button" title="Search">Go</button>
+
+                <select id="sortSelect" class="select-control" aria-label="Sort files">
+                    <option value="name">Name</option>
+                    <option value="modified">Date</option>
+                    <option value="size">Size</option>
+                    <option value="type">Type</option>
+                </select>
+            </div>
+
+            <div class="pane-grid single-pane">
+                <section class="pane is-active" data-pane="left" aria-label="File list">
+                    <div class="pane-header">
+                        <span class="pane-tab">This Device</span>
+                        <span class="pane-path" id="leftCrumb"></span>
+                    </div>
+                    <div class="file-list" id="leftList"></div>
+                </section>
+            </div>
+        </section>
+
+        <aside class="side-panel">
+            <section class="panel-section">
+                <div class="panel-header">
+                    <div class="section-label">Recent files</div>
+                    <button class="text-button small" id="showRecentButton" type="button">Show</button>
+                </div>
+                <div id="recentList" class="nav-list"></div>
+            </section>
+
+            <section class="panel-section">
+                <div class="section-label">Bookmarks</div>
+                <div id="bookmarkList" class="nav-list"></div>
+            </section>
+
+            <section class="panel-section permission-panel" id="permissionPanel" hidden>
+                <div class="section-label">Access</div>
+                <p>All-files access is off.</p>
+                <button class="text-button" id="permissionButton" type="button">Open Settings</button>
+            </section>
+
+            <section class="panel-section storage-panel">
+                <div class="section-label">Storage</div>
+                <div class="meter"><span id="storageMeter"></span></div>
+                <div id="storageText" class="muted-line">Checking...</div>
+            </section>
+
+            <section class="panel-section developer-panel" id="developerPanel" hidden>
+                <div class="section-label">Developer</div>
+                <pre id="developerOutput"></pre>
+            </section>
+        </aside>
+    </main>
+
+    <footer class="selection-bar" id="selectionBar" hidden>
+        <span id="selectionText">0 selected</span>
+        <div class="selection-actions">
+            <button class="text-button" data-command="rename" type="button">Rename</button>
+            <button class="text-button" data-command="copy" type="button">Copy</button>
+            <button class="text-button" data-command="move" type="button">Move</button>
+            <button class="text-button" data-command="paste" type="button">Paste</button>
+            <button class="text-button" data-command="zip" type="button">Zip</button>
+            <button class="text-button" data-command="encrypt" type="button">Encrypt</button>
+            <button class="text-button" data-command="decrypt" type="button">Decrypt</button>
+            <button class="text-button danger" data-command="delete" type="button">Delete</button>
+        </div>
+    </footer>
+</div>
+
+<div class="modal-backdrop" id="previewModal" hidden>
+    <section class="preview-modal" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+        <header class="modal-header">
+            <div>
+                <h2 id="previewTitle">Preview</h2>
+                <p id="previewMeta"></p>
+            </div>
+            <button class="icon-button" id="closePreviewButton" type="button" aria-label="Close preview">x</button>
+        </header>
+        <div class="preview-modebar" role="tablist" aria-label="Preview mode">
+            <button class="tab is-active" id="previewModeButton" type="button">Preview</button>
+            <button class="tab" id="editModeButton" type="button">Text edit</button>
+        </div>
+        <div id="previewBody" class="preview-body"></div>
+        <footer class="preview-actions">
+            <button class="text-button primary" id="savePreviewButton" type="button">Save</button>
+            <button class="text-button" id="openExternalButton" type="button">Open outside</button>
+            <button class="text-button" id="shareButton" type="button">Share</button>
+            <button class="text-button" id="hashButton" type="button">SHA-256</button>
+        </footer>
+    </section>
+</div>
+
+<div class="modal-backdrop" id="accountModal" hidden>
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+        <div class="modal-header">
+            <h2 id="accountTitle">Local account</h2>
+            <button class="icon-button" id="closeAccountButton" type="button" title="Close" aria-label="Close">x</button>
+        </div>
+
+        <div class="tabs" role="tablist">
+            <button class="tab is-active" data-account-tab="login" type="button">Login</button>
+            <button class="tab" data-account-tab="signup" type="button">Sign up</button>
+        </div>
+
+        <form id="loginForm" class="account-form">
+            <label>Username, email, or phone<input name="identifier" autocomplete="username" required></label>
+            <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+            <label>2FA code<input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+            <button class="text-button primary" type="submit">Login</button>
+        </form>
+
+        <form id="signupForm" class="account-form" hidden>
+            <label>Username<input name="username" autocomplete="username" required minlength="3" maxlength="32"></label>
+            <label>Email or phone<input name="contact" autocomplete="email"></label>
+            <label>Password<input name="password" type="password" autocomplete="new-password" required minlength="10"></label>
+            <label class="check-row"><input name="twoFactor" type="checkbox"> Enable 2FA</label>
+            <button class="text-button primary" type="submit">Create account</button>
+        </form>
+
+        <div class="account-status" id="accountStatus"></div>
+        <div class="account-actions">
+            <button class="text-button" id="logoutButton" type="button">Logout</button>
+        </div>
+    </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>

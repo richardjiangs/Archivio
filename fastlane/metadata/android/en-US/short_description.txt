@@ -1,0 +1,1 @@
+Private, tracker-free Android file manager.

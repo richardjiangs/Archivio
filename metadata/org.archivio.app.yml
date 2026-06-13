@@ -1,0 +1,31 @@
+Categories:
+  - System
+License: GPL-3.0-or-later
+AuthorName: Archivio contributors
+SourceCode: https://github.com/richardjiangs/Archivio
+IssueTracker: https://github.com/richardjiangs/Archivio/issues
+AutoName: Archivio
+Summary: Private, tracker-free Android file manager.
+Description: |-
+  Archivio is a GPL-3.0-or-later Android file manager built with Kotlin and a local WebView UI.
+
+  It has no ads, analytics, trackers, Google Play Services, or INTERNET permission.
+
+  Current features include one main file panel, a left side panel for recent files and diagnostics,
+  local search, file operations, and built-in rendered preview plus text-edit modes.
+
+RepoType: git
+Repo: https://github.com/richardjiangs/Archivio.git
+
+Builds:
+  - versionName: 0.1.0
+    versionCode: 1
+    commit: v0.1.0
+    subdir: .
+    gradle:
+      - yes
+
+AutoUpdateMode: None
+UpdateCheckMode: None
+CurrentVersion: 0.1.0
+CurrentVersionCode: 1

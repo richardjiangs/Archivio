@@ -1,0 +1,9 @@
+Archivio is a GPL-3.0-or-later Android file manager built with Kotlin and a local WebView UI.
+
+Features:
+- Single file panel with a left side panel for recent files, bookmarks, storage, access, and developer diagnostics.
+- Separate built-in preview and text-edit modes for text, code, Markdown, LaTeX, HTML, CSS, JavaScript, Go, C/C++, STEP/STL text, DOCX/PPTX text extraction, and images.
+- Copy, move, paste, rename, delete, ZIP, unzip, SHA-256, and AES-GCM encryption.
+- Recent files in the side panel.
+- Developer tools, including surge.sh-ready website folder generation.
+- No ads, analytics, trackers, Google Play Services, or INTERNET permission.

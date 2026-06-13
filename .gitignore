@@ -1,0 +1,25 @@
+# Gradle
+.gradle/
+.kotlin/
+build/
+**/build/
+
+# Android Studio
+.idea/
+*.iml
+local.properties
+
+# Signing and secrets
+*.jks
+*.keystore
+*.pem
+*.p12
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+*.swp
+
+# APK/AAB output
+*.apk
+*.aab

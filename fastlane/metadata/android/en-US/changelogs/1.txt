@@ -1,0 +1,1 @@
+Initial local debug build with a clean file panel, side panel, two-mode internal previews, local account support, and privacy-first file operations.
