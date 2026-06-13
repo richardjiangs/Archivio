@@ -5,7 +5,7 @@ AuthorName: Archivio contributors
 SourceCode: https://github.com/richardjiangs/Archivio
 IssueTracker: https://github.com/richardjiangs/Archivio/issues
 AutoName: Archivio
-Summary: Private, tracker-free Android file manager.
+Summary: Private tracker-free Android file manager
 Description: |-
   Archivio is a GPL-3.0-or-later Android file manager built with Kotlin and a local WebView UI.
 
